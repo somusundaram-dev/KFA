@@ -1,7 +1,4 @@
-const API_URL =
-  import.meta.env.REACT_APP_API_URL ||
-  import.meta.env.VITE_API_URL ||
-  `${import.meta.env.VITE_API_ORIGIN || 'https://kfa-backend.onrender.com'}/api`
+import { API_URL } from '../utils/api'
 
 async function parseResponse(response) {
   if (!response.ok) {
@@ -24,6 +21,17 @@ async function parseResponse(response) {
   }
 
   return response.json()
+}
+
+async function request(endpoint, options) {
+  try {
+    return parseResponse(await fetch(endpoint, options))
+  } catch (error) {
+    if (!error.status) {
+      error.message = error.message || 'Unable to reach the API server'
+    }
+    throw error
+  }
 }
 
 function withFallbackImage(item) {
@@ -57,25 +65,25 @@ export default function useImageUpload(endpoint) {
       ? baseEndpoint.replace(':id', extraFields.id)
       : baseEndpoint
 
-    return parseResponse(await fetch(`${API_URL}${targetEndpoint}`, {
+    return request(`${API_URL}${targetEndpoint}`, {
       method,
       headers: authHeaders(),
       body: formData,
-    }))
+    })
   }
 
   async function fetchAll() {
-    const rows = await parseResponse(await fetch(`${API_URL}${collectionEndpoint}`, {
+    const rows = await request(`${API_URL}${collectionEndpoint}`, {
       headers: authHeaders(),
-    }))
+    })
     return Array.isArray(rows) ? rows.map(withFallbackImage) : rows
   }
 
   async function remove(id) {
-    return parseResponse(await fetch(`${API_URL}${collectionEndpoint}/${id}`, {
+    return request(`${API_URL}${collectionEndpoint}/${id}`, {
       method: 'DELETE',
       headers: authHeaders(),
-    }))
+    })
   }
 
   return { upload, fetchAll, remove }

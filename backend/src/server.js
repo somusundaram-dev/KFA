@@ -1,18 +1,30 @@
 import cors from 'cors'
-import dotenv from 'dotenv'
 import express from 'express'
 import authRoutes from './routes/auth.js'
 import crudRoutes from './routes/crud.js'
+import { testConnection } from './db.js'
+import { getAllowedOrigins, validateEnv } from './env.js'
 import imageRoutes from './routes/images.js'
 import publicRoutes from './routes/public.js'
 import uploadRoutes from './routes/uploads.js'
 
-dotenv.config()
-
 const app = express()
-const port = process.env.PORT || 5000
+const PORT = process.env.PORT || 5000
+const allowedOrigins = getAllowedOrigins()
 
-app.use(cors())
+validateEnv()
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin) return callback(null, true)
+    if (allowedOrigins.includes(origin)) return callback(null, true)
+
+    const error = new Error('Not allowed by CORS')
+    error.statusCode = 403
+    return callback(error)
+  },
+  credentials: true,
+}))
 app.use(express.json())
 app.use('/uploads', express.static('uploads'))
 
@@ -25,9 +37,18 @@ app.use('/api', crudRoutes)
 
 app.use((error, _req, res, _next) => {
   console.error(error)
-  res.status(500).json({ message: 'Server error', detail: error.message })
+  if (error.message === 'Not allowed by CORS') {
+    return res.status(403).json({ message: 'CORS policy does not allow this origin' })
+  }
+  res.status(error.statusCode || 500).json({ message: 'Server error', detail: error.message })
 })
 
-app.listen(port, () => {
-  console.log(`KFA ERP API running on http://localhost:${port}`)
-})
+testConnection()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`)
+    })
+  })
+  .catch(() => {
+    process.exit(1)
+  })

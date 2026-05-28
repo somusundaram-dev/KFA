@@ -1,5 +1,9 @@
-export const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || 'https://kfa-backend.onrender.com'
-const API_URL = import.meta.env.VITE_API_URL || `${API_ORIGIN}/api`
+function stripTrailingSlash(value) {
+  return value.replace(/\/$/, '')
+}
+
+export const API_ORIGIN = stripTrailingSlash(import.meta.env.VITE_API_URL || 'http://localhost:5000')
+export const API_URL = `${API_ORIGIN}/api`
 
 function emit(name, detail = {}) {
   if (typeof window !== 'undefined') {
@@ -45,6 +49,11 @@ export async function api(path, options = {}) {
     }
 
     return response.json()
+  } catch (error) {
+    if (!error.status) {
+      error.message = error.message || 'Unable to reach the API server'
+    }
+    throw error
   } finally {
     if (!silentLoading) {
       emit('kfa:loading-end')

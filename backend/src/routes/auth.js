@@ -58,7 +58,7 @@ router.post('/login', asyncHandler(async (req, res) => {
   }
 
   const safeUser = { id: user.id, name: user.name, role: user.role, email: user.email, phone: user.phone }
-  const token = jwt.sign(safeUser, process.env.JWT_SECRET || 'dev_secret', { expiresIn: '8h' })
+  const token = jwt.sign(safeUser, process.env.JWT_SECRET, { expiresIn: '8h' })
   console.log('[AUTH] Login success', { id: user.id, role: user.role })
   res.json({ token, user: safeUser })
 }))
